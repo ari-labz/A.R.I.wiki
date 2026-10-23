@@ -14,7 +14,13 @@ If you are running ARI on a Mac, you will need to run the [native app](#native-a
 
 Everything is in one container: ARI, the web interface, and the model software. Everything ARI keeps lives in one folder (`/data`), so updating or replacing the container loses nothing.
 
-You need Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed. Save this as `docker-compose.yml`:
+You need Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed.
+
+> The NVIDIA DGX Spark comes with this pre-installed, and the compose file below runs first time without issue.
+
+### Compose
+
+Save this as `docker-compose.yml`:
 
 ```yaml
 name: ari
