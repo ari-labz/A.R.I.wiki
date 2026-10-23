@@ -12,7 +12,7 @@ If you are running ARI on a Mac, you will need to run the [native app](#native-a
 
 ## Docker
 
-Everything is in one container: ARI, the web interface, and the model software. Everything ARI keeps lives in one folder (`/data`), so updating or replacing the container loses nothing.
+Everything is in one container: the web interface, the model software, and the rest of what ARI needs. Everything ARI keeps lives in one folder (`/data`), so updating or replacing the container loses nothing.
 
 You need Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed.
 
@@ -96,7 +96,7 @@ The ARI **Installer** is a small app that installs and updates ARI for you.
 2. Open it, choose **Server**, and start it.
 3. A window called the Console opens and shows what ARI is doing. Closing it stops ARI.
 
-On a Mac, models run on your GPU through Metal. On Windows and Linux, ARI uses Vulkan, which works with both NVIDIA and AMD GPUs. This also makes the native app the route for AMD GPUs until Docker supports them.
+On a Mac, models run on your GPU through Metal. On Windows and Linux, models run through Vulkan, which works with both NVIDIA and AMD GPUs. This also makes the native app the route for AMD GPUs until Docker supports them.
 
 The Installer isn't signed with a paid Apple or Windows certificate, so your system will warn you the first time you open it. This is expected.
 
