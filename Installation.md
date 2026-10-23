@@ -70,7 +70,19 @@ docker compose up -d
 docker compose logs -f ari
 ```
 
-On first run the log prints a **Setup Token**, which you will need to create your account. Open `http://<your-machine>:5074` in a browser to continue.
+On first run, a setup token will be printed to the log. Open the log and look for something like this:
+
+```
+═══════════════════════════════════════════════════════
+  A·R·I first-time setup
+  Open the web page and enter this Setup Token:
+
+      XXXX-XXXX-XXXX
+
+═══════════════════════════════════════════════════════
+```
+
+Then navigate to `http://<your-ip>:5074` to continue setup.
 
 To update ARI, run `docker compose pull && docker compose up -d`.
 
