@@ -1,8 +1,6 @@
 # Installation
 
-[Docker](#docker) is the recommended way to run ARI. This currently only works for systems with NVIDIA GPUs.
-
-> Other GPU support for the Docker container is planned, but you can track the feature requests here: [AMD GPUs](https://github.com/ari-labz/A.R.I/issues/236), [Intel GPUs](https://github.com/ari-labz/A.R.I/issues/237).
+[Docker](#docker) is the recommended way to run ARI. It works with NVIDIA, AMD and Intel GPUs, or with no GPU at all.
 
 If you are running ARI on a Mac, you will need to run the [native app](#native-app) instead. This is because Apple does not allow the Metal GPU to be accessed through Docker.
 
@@ -14,13 +12,19 @@ If you are running ARI on a Mac, you will need to run the [native app](#native-a
 
 Everything is in one container: the web interface, the model software, and the rest of what ARI needs. Everything ARI keeps lives in one folder (`/data`), so updating or replacing the container loses nothing.
 
-You need Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) installed.
+There is one image for every machine. You only tell it which GPU to use, with one setting: `ARI_GPU`.
 
-> The NVIDIA DGX Spark comes with this pre-installed, and the compose file below runs first time without issue.
+| Your GPU | `ARI_GPU` | What you need on the host |
+|---|---|---|
+| NVIDIA | `nvidia` (the default) | Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). The NVIDIA DGX Spark comes with it. |
+| AMD or Intel | `vulkan` | Docker and the GPU's normal Linux driver (built into most distributions). |
+| None | `cpu` | Docker. Models run on the processor, which is much slower. |
+
+> AMD and Intel support is new. If you run it, please tell us which card you used on [AMD GPUs](https://github.com/ari-labz/A.R.I/issues/236) or [Intel GPUs](https://github.com/ari-labz/A.R.I/issues/237).
 
 ### Compose
 
-Save this as `docker-compose.yml`:
+Save this as `docker-compose.yml`. Everything is the same on every machine except the **GPU** lines: keep the block for your GPU and delete the others.
 
 ```yaml
 name: ari
@@ -37,9 +41,14 @@ services:
       TZ: ${TZ:-UTC}
       PUID: ${PUID:-10001}
       PGID: ${PGID:-10001}
+      ARI_GPU: nvidia          # nvidia, vulkan (AMD or Intel) or cpu
     volumes:
       - /ARI/Data:/data
       - /ARI/Projects:/projects
+
+    # ── GPU: keep the block for your GPU, delete the others ──
+
+    # NVIDIA
     deploy:
       resources:
         reservations:
@@ -47,11 +56,18 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+    # AMD or Intel
+    # devices:
+    #   - /dev/dri:/dev/dri
+
+    # No GPU: delete both blocks above and set ARI_GPU: cpu
+
     ulimits:
       memlock: -1
     stop_grace_period: 45s
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5074/api/theme >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5074/api/v1/health >/dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       start_period: 90s
@@ -61,7 +77,17 @@ services:
 - `/ARI/Data` is where ARI keeps everything: settings, memory, models and logs.
 - `/ARI/Projects` is where projects on the server live. ARI can work on files in there.
 - Create both folders on your machine first, or change the paths to wherever you want them.
+- For an AMD or Intel GPU: set `ARI_GPU: vulkan`, delete the NVIDIA block and uncomment the two `devices` lines.
 - Set `TZ` to your time zone if you like, for example `Europe/London`.
+
+#### Or deploy straight from the repository
+
+The repository has the same stack split in two: [`docker-compose.yml`](https://github.com/ari-labz/A.R.I/blob/main/docker-compose.yml) and [`hwaccel.yml`](https://github.com/ari-labz/A.R.I/blob/main/hwaccel.yml), which holds the GPU lines. With these you never edit the compose file: set `ARI_GPU` and it picks the right GPU lines itself.
+
+- **Portainer:** Stacks → Add stack → **Repository**, enter `https://github.com/ari-labz/A.R.I`, compose path `docker-compose.yml`, and add `ARI_GPU` (for example `vulkan`) under Environment variables.
+- **Command line:** download both files into one folder, put `ARI_GPU=vulkan` in a `.env` file next to them, and start it as below.
+
+Portainer's web editor can't see `hwaccel.yml`, so if you paste instead, use the single file above.
 
 Then start it and watch the log:
 
@@ -84,6 +110,8 @@ On first run, a setup token will be printed to the log. Open the log and look fo
 
 Then navigate to `http://<your-ip>:5074` to continue setup.
 
+The first lines of the log say which GPU it is using, for example `GPU: vulkan`.
+
 To update ARI, run `docker compose pull && docker compose up -d`.
 
 ---
@@ -96,7 +124,7 @@ The ARI **Installer** is a small app that installs and updates ARI for you.
 2. Open it, choose **Server**, and start it.
 3. A window called the Console opens and shows what ARI is doing. Closing it stops ARI.
 
-On a Mac, models run on your GPU through Metal. On Windows and Linux, models run through Vulkan, which works with both NVIDIA and AMD GPUs. This also makes the native app the route for AMD GPUs until Docker supports them.
+On a Mac, models run on your GPU through Metal. On Windows and Linux, models run through Vulkan, which works with NVIDIA, AMD and Intel GPUs.
 
 The Installer isn't signed with a paid Apple or Windows certificate, so your system will warn you the first time you open it. This is expected.
 
